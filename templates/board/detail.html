@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ post.title }} - 커뮤니티{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <a href="{% url 'board:list' %}" class="inline-flex items-center text-sm text-gray-500 hover:text-purple-600 mb-4 transition">
+        <i class="fa-solid fa-chevron-left mr-1"></i>자유게시판
+    </a>
+
+    <!-- 게시글 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 mb-4">
+        <h1 class="text-2xl font-bold text-gray-900 mb-4">{{ post.title }}</h1>
+
+        <div class="flex items-center justify-between text-sm text-gray-400 pb-5 border-b border-gray-100">
+            <div class="flex items-center gap-3">
+                {% if post.author.profile_image %}
+                    <img src="{{ post.author.profile_image.url }}" class="w-8 h-8 rounded-full object-cover">
+                {% else %}
+                    <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center">
+                        <i class="fa-solid fa-user text-purple-400 text-xs"></i>
+                    </div>
+                {% endif %}
+                <div>
+                    <span class="font-medium text-gray-700">{{ post.author.nickname }}</span>
+                    <span class="mx-1">·</span>
+                    <span>{{ post.created_at|date:"Y.m.d H:i" }}</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span><i class="fa-regular fa-eye mr-1"></i>{{ post.views }}</span>
+            </div>
+        </div>
+
+        {% if post.image %}
+        <div class="my-5">
+            <img src="{{ post.image.url }}" class="rounded-xl max-w-full border border-gray-100" alt="게시글 이미지">
+        </div>
+        {% endif %}
+
+        <div class="py-5 text-gray-700 leading-relaxed whitespace-pre-wrap">{{ post.content }}</div>
+
+        <!-- 좋아요 버튼 -->
+        <div class="flex items-center justify-between pt-5 border-t border-gray-100">
+            {% if user.is_authenticated %}
+            <button id="like-btn" onclick="toggleLike({{ post.pk }})"
+                class="flex items-center gap-2 px-5 py-2.5 rounded-xl border transition text-sm font-medium
+                {% if is_liked %}bg-red-50 border-red-200 text-red-500{% else %}border-gray-200 text-gray-500 hover:border-red-200 hover:text-red-400{% endif %}">
+                <i class="{% if is_liked %}fa-solid{% else %}fa-regular{% endif %} fa-heart"></i>
+                <span id="like-count">{{ post.like_count }}</span>
+            </button>
+            {% else %}
+            <div class="flex items-center gap-2 px-5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-400">
+                <i class="fa-regular fa-heart"></i>
+                <span>{{ post.like_count }}</span>
+            </div>
+            {% endif %}
+
+            {% if user == post.author %}
+            <div class="flex gap-2">
+                <a href="{% url 'board:edit' post.pk %}"
+                   class="px-4 py-2 border border-gray-200 text-sm text-gray-600 rounded-xl hover:bg-gray-50 transition">
+                    <i class="fa-solid fa-pen mr-1"></i>수정
+                </a>
+                <form method="post" action="{% url 'board:delete' post.pk %}"
+                      onsubmit="return confirm('게시글을 삭제하시겠습니까?')">
+                    {% csrf_token %}
+                    <button class="px-4 py-2 border border-red-200 text-sm text-red-500 rounded-xl hover:bg-red-50 transition">
+                        <i class="fa-solid fa-trash mr-1"></i>삭제
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 댓글 섹션 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h2 class="text-base font-bold text-gray-900 mb-5">
+            댓글 <span class="text-purple-600">{{ post.comments.count }}</span>
+        </h2>
+
+        <!-- 댓글 목록 -->
+        {% for comment in comments %}
+        <div class="mb-4" id="comment-{{ comment.pk }}">
+            <!-- 댓글 -->
+            <div class="flex gap-3">
+                {% if comment.author.profile_image %}
+                    <img src="{{ comment.author.profile_image.url }}" class="w-8 h-8 rounded-full object-cover flex-shrink-0 mt-0.5">
+                {% else %}
+                    <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <i class="fa-solid fa-user text-gray-400 text-xs"></i>
+                    </div>
+                {% endif %}
+                <div class="flex-1 bg-gray-50 rounded-xl px-4 py-3">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-semibold text-gray-800">{{ comment.author.nickname }}</span>
+                            <span class="text-xs text-gray-400">{{ comment.created_at|date:"m.d H:i" }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            {% if user.is_authenticated %}
+                            <button onclick="toggleReplyForm('reply-form-{{ comment.pk }}')"
+                                class="text-xs text-gray-400 hover:text-purple-600 transition">
+                                <i class="fa-solid fa-reply mr-0.5"></i>답글
+                            </button>
+                            {% endif %}
+                            {% if user == comment.author %}
+                            <form method="post" action="{% url 'board:comment_delete' comment.pk %}"
+                                  onsubmit="return confirm('댓글을 삭제하시겠습니까?')">
+                                {% csrf_token %}
+                                <button type="submit" class="text-xs text-red-400 hover:text-red-600 transition">삭제</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-700">{{ comment.content }}</p>
+                </div>
+            </div>
+
+            <!-- 대댓글 답글 폼 -->
+            {% if user.is_authenticated %}
+            <div id="reply-form-{{ comment.pk }}" class="hidden ml-11 mt-2">
+                <form method="post" action="{% url 'board:comment_create' post.pk %}" class="flex gap-2">
+                    {% csrf_token %}
+                    <input type="hidden" name="parent_id" value="{{ comment.pk }}">
+                    <input type="text" name="content" required placeholder="답글을 입력하세요..."
+                        class="flex-1 px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 transition">
+                    <button type="submit"
+                        class="px-4 py-2 bg-purple-600 text-white text-sm rounded-xl hover:bg-purple-700 transition">
+                        등록
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+
+            <!-- 대댓글 목록 -->
+            {% for reply in comment.replies.all %}
+            <div class="flex gap-3 ml-11 mt-2">
+                <div class="w-6 flex-shrink-0 flex items-start justify-center pt-2">
+                    <i class="fa-solid fa-turn-down text-gray-300 text-xs rotate-180"></i>
+                </div>
+                {% if reply.author.profile_image %}
+                    <img src="{{ reply.author.profile_image.url }}" class="w-7 h-7 rounded-full object-cover flex-shrink-0 mt-0.5">
+                {% else %}
+                    <div class="w-7 h-7 rounded-full bg-purple-50 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <i class="fa-solid fa-user text-purple-300 text-xs"></i>
+                    </div>
+                {% endif %}
+                <div class="flex-1 bg-purple-50 rounded-xl px-4 py-2.5">
+                    <div class="flex items-center justify-between mb-1">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-semibold text-gray-800">{{ reply.author.nickname }}</span>
+                            <span class="text-xs text-gray-400">{{ reply.created_at|date:"m.d H:i" }}</span>
+                        </div>
+                        {% if user == reply.author %}
+                        <form method="post" action="{% url 'board:comment_delete' reply.pk %}"
+                              onsubmit="return confirm('댓글을 삭제하시겠습니까?')">
+                            {% csrf_token %}
+                            <button type="submit" class="text-xs text-red-400 hover:text-red-600 transition">삭제</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    <p class="text-sm text-gray-700">{{ reply.content }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% empty %}
+        <div class="py-8 text-center text-gray-400 text-sm">
+            <i class="fa-regular fa-comment text-2xl mb-2 block opacity-30"></i>
+            첫 댓글을 남겨보세요!
+        </div>
+        {% endfor %}
+
+        <!-- 댓글 작성 -->
+        {% if user.is_authenticated %}
+        <form method="post" action="{% url 'board:comment_create' post.pk %}" class="flex gap-3 mt-4 pt-4 border-t border-gray-100">
+            {% csrf_token %}
+            {% if user.profile_image %}
+                <img src="{{ user.profile_image.url }}" class="w-9 h-9 rounded-full object-cover flex-shrink-0">
+            {% else %}
+                <div class="w-9 h-9 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-user text-purple-400 text-sm"></i>
+                </div>
+            {% endif %}
+            <div class="flex-1 flex gap-2">
+                <textarea name="content" rows="2" required placeholder="댓글을 입력하세요..."
+                    class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-300 transition resize-none"></textarea>
+                <button type="submit"
+                    class="px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-xl hover:bg-purple-700 transition self-end">
+                    등록
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="mt-4 pt-4 border-t border-gray-100 text-center text-sm text-gray-400">
+            <a href="{% url 'account_login' %}" class="text-purple-600 hover:underline">로그인</a> 후 댓글을 작성할 수 있습니다.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleLike(postId) {
+    fetch(`/board/${postId}/like/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json',
+        },
+    })
+    .then(res => res.json())
+    .then(data => {
+        const btn = document.getElementById('like-btn');
+        const icon = btn.querySelector('i');
+        const count = document.getElementById('like-count');
+        count.textContent = data.count;
+        if (data.liked) {
+            btn.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl border transition text-sm font-medium bg-red-50 border-red-200 text-red-500';
+            icon.className = 'fa-solid fa-heart';
+        } else {
+            btn.className = 'flex items-center gap-2 px-5 py-2.5 rounded-xl border transition text-sm font-medium border-gray-200 text-gray-500 hover:border-red-200 hover:text-red-400';
+            icon.className = 'fa-regular fa-heart';
+        }
+    });
+}
+
+function toggleReplyForm(id) {
+    const el = document.getElementById(id);
+    el.classList.toggle('hidden');
+    if (!el.classList.contains('hidden')) {
+        el.querySelector('input').focus();
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}공지사항 - 커뮤니티{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">
+                <i class="fa-solid fa-bullhorn text-indigo-500 mr-2"></i>공지사항
+            </h1>
+            <p class="text-gray-400 text-sm mt-0.5">중요한 소식을 확인하세요</p>
+        </div>
+        {% if user.is_staff %}
+        <a href="{% url 'notice:create' %}"
+           class="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-xl hover:bg-indigo-700 transition">
+            <i class="fa-solid fa-plus mr-1"></i>공지 작성
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        {% if notices %}
+            {% for notice in notices %}
+            <a href="{% url 'notice:detail' notice.pk %}"
+               class="flex items-center gap-4 px-6 py-4 hover:bg-gray-50 transition border-b border-gray-50 last:border-0 group">
+                {% if notice.is_pinned %}
+                <span class="flex-shrink-0 px-2 py-0.5 bg-red-100 text-red-600 text-xs font-bold rounded-md">공지</span>
+                {% else %}
+                <span class="flex-shrink-0 w-8 text-center text-sm text-gray-300">{{ forloop.counter }}</span>
+                {% endif %}
+
+                <div class="flex-1 min-w-0">
+                    <p class="font-medium text-gray-800 truncate group-hover:text-indigo-600 transition {% if notice.is_pinned %}font-semibold{% endif %}">
+                        {{ notice.title }}
+                    </p>
+                    <p class="text-xs text-gray-400 mt-0.5">
+                        {{ notice.author.nickname }} · {{ notice.created_at|date:"Y.m.d" }}
+                    </p>
+                </div>
+
+                <div class="flex-shrink-0 flex items-center gap-3 text-xs text-gray-400">
+                    <span><i class="fa-regular fa-eye mr-1"></i>{{ notice.views }}</span>
+                </div>
+            </a>
+            {% endfor %}
+        {% else %}
+            <div class="py-16 text-center text-gray-400">
+                <i class="fa-solid fa-bullhorn text-4xl mb-3 opacity-30"></i>
+                <p class="text-sm">등록된 공지사항이 없습니다.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

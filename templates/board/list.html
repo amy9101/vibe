@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block title %}자유게시판 - 커뮤니티{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">
+                <i class="fa-solid fa-comments text-purple-500 mr-2"></i>자유게시판
+            </h1>
+            <p class="text-gray-400 text-sm mt-0.5">자유롭게 소통하는 공간입니다</p>
+        </div>
+        {% if user.is_authenticated %}
+        <a href="{% url 'board:create' %}"
+           class="px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-xl hover:bg-purple-700 transition">
+            <i class="fa-solid fa-pen mr-1"></i>글쓰기
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        {% if posts %}
+            {% for post in posts %}
+            <a href="{% url 'board:detail' post.pk %}"
+               class="flex items-start gap-4 px-6 py-4 hover:bg-gray-50 transition border-b border-gray-50 last:border-0 group">
+
+                <!-- 썸네일 -->
+                {% if post.image %}
+                <img src="{{ post.image.url }}" class="w-14 h-14 rounded-xl object-cover flex-shrink-0 border border-gray-100">
+                {% else %}
+                <div class="w-14 h-14 rounded-xl bg-purple-50 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-regular fa-file-lines text-purple-300 text-xl"></i>
+                </div>
+                {% endif %}
+
+                <div class="flex-1 min-w-0">
+                    <p class="font-medium text-gray-800 truncate group-hover:text-purple-600 transition">
+                        {{ post.title }}
+                    </p>
+                    <p class="text-xs text-gray-400 mt-0.5 truncate">{{ post.content|truncatechars:60 }}</p>
+                    <div class="flex items-center gap-3 mt-1.5 text-xs text-gray-400">
+                        <span class="font-medium text-gray-500">{{ post.author.nickname }}</span>
+                        <span>{{ post.created_at|date:"Y.m.d" }}</span>
+                        <span><i class="fa-regular fa-eye mr-0.5"></i>{{ post.views }}</span>
+                        <span><i class="fa-regular fa-heart mr-0.5"></i>{{ post.like_count }}</span>
+                        <span><i class="fa-regular fa-comment mr-0.5"></i>{{ post.comments.count }}</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        {% else %}
+            <div class="py-16 text-center text-gray-400">
+                <i class="fa-regular fa-comments text-4xl mb-3 opacity-30"></i>
+                <p class="text-sm">아직 게시글이 없습니다.</p>
+                {% if user.is_authenticated %}
+                <a href="{% url 'board:create' %}" class="inline-block mt-3 text-purple-600 text-sm hover:underline">첫 글을 작성해보세요!</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

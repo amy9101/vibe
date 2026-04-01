@@ -1,0 +1,8 @@
+from django.contrib import admin
+from .models import Event
+
+
+@admin.register(Event)
+class EventAdmin(admin.ModelAdmin):
+    list_display = ('title', 'author', 'start_date', 'end_date')
+    search_fields = ('title',)

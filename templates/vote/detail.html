@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ poll.title }} - 투표{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <a href="{% url 'vote:list' %}" class="inline-flex items-center text-sm text-gray-500 hover:text-orange-600 mb-4 transition">
+        <i class="fa-solid fa-chevron-left mr-1"></i>투표 목록
+    </a>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <!-- 헤더 -->
+        <div class="mb-6">
+            <div class="flex items-center gap-2 mb-3">
+                {% if poll.is_multiple %}
+                <span class="px-2 py-0.5 bg-blue-100 text-blue-600 text-xs font-medium rounded-md">복수선택 가능</span>
+                {% endif %}
+                {% if poll.end_date %}
+                <span class="px-2 py-0.5 bg-gray-100 text-gray-500 text-xs rounded-md">
+                    <i class="fa-regular fa-clock mr-0.5"></i>{{ poll.end_date|date:"Y.m.d H:i" }} 마감
+                </span>
+                {% endif %}
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900 mb-2">{{ poll.title }}</h1>
+            {% if poll.description %}
+            <p class="text-gray-500 text-sm">{{ poll.description }}</p>
+            {% endif %}
+            <p class="text-sm text-gray-400 mt-2">총 <strong class="text-orange-500">{{ total }}</strong>명 참여</p>
+        </div>
+
+        {% if user_voted_ids %}
+        <!-- 결과 표시 -->
+        <div class="space-y-3 mb-8">
+            {% for item in options_with_percent %}
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="font-medium text-gray-700 flex items-center gap-1.5">
+                        {% if item.option.pk in user_voted_ids %}
+                        <i class="fa-solid fa-circle-check text-orange-500 text-xs"></i>
+                        {% else %}
+                        <i class="fa-regular fa-circle text-gray-300 text-xs"></i>
+                        {% endif %}
+                        {{ item.option.text }}
+                    </span>
+                    <span class="font-semibold {% if item.option.pk in user_voted_ids %}text-orange-500{% else %}text-gray-500{% endif %}">
+                        {{ item.percent }}% <span class="text-gray-400 font-normal">({{ item.count }}명)</span>
+                    </span>
+                </div>
+                <div class="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
+                    <div class="h-2.5 rounded-full transition-all duration-500
+                        {% if item.option.pk in user_voted_ids %}bg-orange-400{% else %}bg-gray-300{% endif %}"
+                        style="width: {{ item.percent }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="text-sm text-gray-400 text-center">이미 투표에 참여하셨습니다.</p>
+
+        {% elif user.is_authenticated and poll.is_active %}
+        <!-- 투표 폼 -->
+        <form method="post" action="{% url 'vote:vote' poll.pk %}" class="space-y-3 mb-6">
+            {% csrf_token %}
+            {% for item in options_with_percent %}
+            <label class="flex items-center gap-3 p-4 border border-gray-200 rounded-xl cursor-pointer hover:border-orange-300 hover:bg-orange-50 transition has-[:checked]:border-orange-400 has-[:checked]:bg-orange-50">
+                <input type="{% if poll.is_multiple %}checkbox{% else %}radio{% endif %}"
+                    name="option" value="{{ item.option.pk }}"
+                    class="w-4 h-4 text-orange-500 border-gray-300 focus:ring-orange-300">
+                <span class="text-sm font-medium text-gray-700">{{ item.option.text }}</span>
+            </label>
+            {% endfor %}
+
+            <button type="submit"
+                class="w-full py-3 bg-orange-500 text-white font-semibold rounded-xl hover:bg-orange-600 transition mt-4">
+                <i class="fa-solid fa-check mr-1"></i>투표하기
+            </button>
+        </form>
+
+        {% else %}
+        <!-- 비로그인 또는 마감 -->
+        <div class="space-y-3 mb-6">
+            {% for item in options_with_percent %}
+            <div>
+                <div class="flex justify-between text-sm mb-1">
+                    <span class="text-gray-600">{{ item.option.text }}</span>
+                    <span class="text-gray-500">{{ item.percent }}% ({{ item.count }}명)</span>
+                </div>
+                <div class="w-full bg-gray-100 rounded-full h-2.5">
+                    <div class="h-2.5 rounded-full bg-orange-200" style="width: {{ item.percent }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% if not user.is_authenticated %}
+        <p class="text-center text-sm text-gray-400">
+            <a href="{% url 'account_login' %}" class="text-orange-500 hover:underline">로그인</a> 후 투표에 참여하세요.
+        </p>
+        {% endif %}
+        {% endif %}
+
+        <!-- 관리자 버튼 -->
+        {% if user.is_staff %}
+        <div class="flex justify-end mt-6 pt-6 border-t border-gray-100">
+            <form method="post" action="{% url 'vote:delete' poll.pk %}"
+                  onsubmit="return confirm('투표를 삭제하시겠습니까?')">
+                {% csrf_token %}
+                <button class="px-4 py-2 border border-red-200 text-sm text-red-500 rounded-xl hover:bg-red-50 transition">
+                    <i class="fa-solid fa-trash mr-1"></i>투표 삭제
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

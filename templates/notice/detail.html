@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ notice.title }} - 커뮤니티{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <a href="{% url 'notice:list' %}" class="inline-flex items-center text-sm text-gray-500 hover:text-indigo-600 mb-4 transition">
+        <i class="fa-solid fa-chevron-left mr-1"></i>공지사항 목록
+    </a>
+
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+        <!-- 헤더 -->
+        <div class="mb-6 pb-6 border-b border-gray-100">
+            <div class="flex items-center gap-2 mb-3">
+                {% if notice.is_pinned %}
+                <span class="px-2 py-0.5 bg-red-100 text-red-600 text-xs font-bold rounded-md">공지</span>
+                {% endif %}
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900 mb-3">{{ notice.title }}</h1>
+            <div class="flex items-center justify-between text-sm text-gray-400">
+                <div class="flex items-center gap-3">
+                    {% if notice.author.profile_image %}
+                        <img src="{{ notice.author.profile_image.url }}" class="w-7 h-7 rounded-full object-cover">
+                    {% else %}
+                        <div class="w-7 h-7 rounded-full bg-indigo-100 flex items-center justify-center">
+                            <i class="fa-solid fa-user text-indigo-400 text-xs"></i>
+                        </div>
+                    {% endif %}
+                    <span class="font-medium text-gray-600">{{ notice.author.nickname }}</span>
+                    <span>{{ notice.created_at|date:"Y년 m월 d일 H:i" }}</span>
+                </div>
+                <span><i class="fa-regular fa-eye mr-1"></i>{{ notice.views }}</span>
+            </div>
+        </div>
+
+        <!-- 본문 -->
+        <div class="prose text-gray-700 leading-relaxed whitespace-pre-wrap">{{ notice.content }}</div>
+
+        <!-- 관리자 버튼 -->
+        {% if user.is_staff %}
+        <div class="flex gap-2 mt-8 pt-6 border-t border-gray-100">
+            <a href="{% url 'notice:edit' notice.pk %}"
+               class="px-4 py-2 border border-gray-200 text-sm text-gray-600 rounded-xl hover:bg-gray-50 transition">
+                <i class="fa-solid fa-pen mr-1"></i>수정
+            </a>
+            <form method="post" action="{% url 'notice:delete' notice.pk %}"
+                  onsubmit="return confirm('공지사항을 삭제하시겠습니까?')">
+                {% csrf_token %}
+                <button type="submit"
+                    class="px-4 py-2 border border-red-200 text-sm text-red-500 rounded-xl hover:bg-red-50 transition">
+                    <i class="fa-solid fa-trash mr-1"></i>삭제
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

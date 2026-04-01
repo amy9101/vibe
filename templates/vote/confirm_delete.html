@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}투표 삭제 확인{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
+        <div class="w-16 h-16 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <i class="fa-solid fa-trash text-red-500 text-2xl"></i>
+        </div>
+        <h2 class="text-xl font-bold text-gray-900 mb-2">투표 삭제</h2>
+        <p class="text-gray-500 text-sm mb-6">「{{ poll.title }}」을(를) 삭제하시겠습니까?<br>모든 투표 결과가 함께 삭제됩니다.</p>
+        <div class="flex gap-3">
+            <form method="post" class="flex-1">
+                {% csrf_token %}
+                <button type="submit" class="w-full py-3 bg-red-500 text-white font-semibold rounded-xl hover:bg-red-600 transition text-sm">삭제</button>
+            </form>
+            <a href="{% url 'vote:detail' poll.pk %}" class="flex-1 py-3 text-center border border-gray-200 text-gray-600 rounded-xl hover:bg-gray-50 transition text-sm font-medium">취소</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

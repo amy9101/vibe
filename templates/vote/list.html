@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}투표 - 커뮤니티{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">
+                <i class="fa-solid fa-square-poll-vertical text-orange-500 mr-2"></i>투표
+            </h1>
+            <p class="text-gray-400 text-sm mt-0.5">참여하고 의견을 표현하세요</p>
+        </div>
+        {% if user.is_staff %}
+        <a href="{% url 'vote:create' %}"
+           class="px-4 py-2 bg-orange-500 text-white text-sm font-medium rounded-xl hover:bg-orange-600 transition">
+            <i class="fa-solid fa-plus mr-1"></i>투표 만들기
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="space-y-4">
+        {% if polls %}
+            {% for poll in polls %}
+            <a href="{% url 'vote:detail' poll.pk %}"
+               class="block bg-white rounded-2xl shadow-sm border border-gray-100 p-6 hover:shadow-md hover:border-orange-200 transition group">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2">
+                            {% if poll.is_multiple %}
+                            <span class="px-2 py-0.5 bg-blue-100 text-blue-600 text-xs font-medium rounded-md">복수선택</span>
+                            {% endif %}
+                            {% if poll.end_date %}
+                            <span class="px-2 py-0.5 bg-gray-100 text-gray-500 text-xs rounded-md">
+                                <i class="fa-regular fa-clock mr-0.5"></i>{{ poll.end_date|date:"m.d 마감" }}
+                            </span>
+                            {% endif %}
+                        </div>
+                        <h3 class="text-lg font-semibold text-gray-900 group-hover:text-orange-600 transition mb-1">
+                            {{ poll.title }}
+                        </h3>
+                        {% if poll.description %}
+                        <p class="text-sm text-gray-500 truncate">{{ poll.description }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="text-right ml-4 flex-shrink-0">
+                        <p class="text-2xl font-bold text-orange-500">{{ poll.total_votes }}</p>
+                        <p class="text-xs text-gray-400">참여</p>
+                    </div>
+                </div>
+
+                <!-- 선택지 미리보기 -->
+                <div class="mt-4 space-y-1.5">
+                    {% for option in poll.options.all|slice:":3" %}
+                    <div class="flex items-center gap-2 text-sm text-gray-600">
+                        <i class="fa-regular fa-circle text-gray-300 text-xs flex-shrink-0"></i>
+                        <span class="truncate">{{ option.text }}</span>
+                    </div>
+                    {% endfor %}
+                    {% if poll.options.count > 3 %}
+                    <p class="text-xs text-gray-400 pl-5">외 {{ poll.options.count|add:"-3" }}개 선택지</p>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        {% else %}
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 py-16 text-center text-gray-400">
+                <i class="fa-solid fa-square-poll-vertical text-4xl mb-3 opacity-30"></i>
+                <p class="text-sm">진행 중인 투표가 없습니다.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

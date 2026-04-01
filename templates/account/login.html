@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% load allauth account %}
+
+{% block title %}로그인 - 커뮤니티{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+
+        <div class="text-center mb-8">
+            <div class="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-right-to-bracket text-indigo-600 text-2xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-900">로그인</h1>
+            <p class="text-gray-500 text-sm mt-1">이메일과 비밀번호로 로그인하세요</p>
+        </div>
+
+        <form method="post" action="{% url 'account_login' %}" class="space-y-4">
+            {% csrf_token %}
+            {% if redirect_field_value %}
+                <input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">
+            {% endif %}
+
+            {% if form.non_field_errors %}
+            <div class="bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-700">
+                <i class="fa-solid fa-circle-exclamation mr-1"></i>
+                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+            </div>
+            {% endif %}
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">이메일</label>
+                <input type="email" name="login" autofocus required
+                    value="{{ form.login.value|default:'' }}"
+                    class="w-full px-4 py-2.5 border {% if form.login.errors %}border-red-300{% else %}border-gray-200{% endif %} rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-300 transition text-sm"
+                    placeholder="이메일을 입력하세요">
+                {% for error in form.login.errors %}
+                    <p class="text-red-500 text-xs mt-1"><i class="fa-solid fa-circle-exclamation mr-1"></i>{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">비밀번호</label>
+                <input type="password" name="password" required
+                    class="w-full px-4 py-2.5 border {% if form.password.errors %}border-red-300{% else %}border-gray-200{% endif %} rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-300 transition text-sm"
+                    placeholder="비밀번호를 입력하세요">
+                {% for error in form.password.errors %}
+                    <p class="text-red-500 text-xs mt-1">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div class="flex items-center justify-between text-sm">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="remember" class="w-4 h-4 text-indigo-600 rounded border-gray-300">
+                    <span class="text-gray-600">로그인 유지</span>
+                </label>
+                <a href="{% url 'account_reset_password' %}" class="text-indigo-600 hover:underline">
+                    비밀번호 찾기
+                </a>
+            </div>
+
+            <button type="submit"
+                class="w-full py-3 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition shadow-sm text-sm">
+                로그인
+            </button>
+        </form>
+
+        <p class="text-center text-sm text-gray-500 mt-6">
+            아직 계정이 없으신가요?
+            <a href="{% url 'account_signup' %}" class="text-indigo-600 font-medium hover:underline">회원가입</a>
+        </p>
+    </div>
+</div>
+{% endblock %}
