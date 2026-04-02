@@ -16,7 +16,8 @@
       "Bash(xargs -I{} taskkill /PID {} /F)",
       "Bash(curl -s -o /dev/null -w \"홈: %{http_code}\\\\n\" http://127.0.0.1:8000/)",
       "Bash(curl -s -o /dev/null -w \"로그인: %{http_code}\\\\n\" http://127.0.0.1:8000/login/)",
-      "Bash(curl -s -o /dev/null -w \"회원가입: %{http_code}\\\\n\" http://127.0.0.1:8000/signup/)"
+      "Bash(curl -s -o /dev/null -w \"회원가입: %{http_code}\\\\n\" http://127.0.0.1:8000/signup/)",
+      "Bash(venv/Scripts/python.exe manage.py makemigrations events)"
     ]
   }
 }

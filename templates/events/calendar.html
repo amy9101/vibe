@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}주요일정 — {{ month_name }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto" x-data="{ selectedDay: {{ selected_day|default:'null' }} }">
+
+    <!-- 헤더 -->
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">
+                <i class="fa-solid fa-calendar-days text-green-500 mr-2"></i>주요일정
+            </h1>
+            <p class="text-sm text-gray-500 mt-1">커뮤니티의 주요 일정을 확인하세요</p>
+        </div>
+        {% if request.user.is_staff %}
+        <a href="{% url 'events:create' %}"
+           class="flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition">
+            <i class="fa-solid fa-plus"></i> 일정 추가
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- 월 네비게이션 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-4">
+        <div class="flex items-center justify-between px-6 py-4 bg-green-50 border-b border-green-100">
+            <a href="?year={{ prev_year }}&month={{ prev_month }}"
+               class="p-2 rounded-lg hover:bg-green-100 text-green-700 transition">
+                <i class="fa-solid fa-chevron-left"></i>
+            </a>
+            <h2 class="text-xl font-bold text-green-800">{{ month_name }}</h2>
+            <a href="?year={{ next_year }}&month={{ next_month }}"
+               class="p-2 rounded-lg hover:bg-green-100 text-green-700 transition">
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
+        </div>
+
+        <!-- 캘린더 테이블 -->
+        <div class="p-4">
+            <table class="w-full table-fixed">
+                <thead>
+                    <tr>
+                        {% for wd in weekdays %}
+                        <th class="text-center text-xs font-semibold py-2
+                            {% if forloop.counter == 6 %}text-blue-500
+                            {% elif forloop.counter == 7 %}text-red-500
+                            {% else %}text-gray-500{% endif %}">
+                            {{ wd }}
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for week in cal_weeks %}
+                    <tr>
+                        {% for day in week %}
+                        <td class="p-1 align-top h-20 {% if forloop.counter == 6 %}text-blue-600{% elif forloop.counter == 7 %}text-red-600{% endif %}">
+                            {% if day != 0 %}
+                            {% with day_events=events_by_day|default_if_none:'' %}
+                            <div
+                                @click="selectedDay = (selectedDay === {{ day }}) ? null : {{ day }}; $nextTick(() => { if(selectedDay) document.getElementById('event-panel').scrollIntoView({behavior:'smooth',block:'nearest'}) })"
+                                class="relative min-h-full rounded-xl p-1 cursor-pointer transition group
+                                    {% if today.year == year and today.month == month and today.day == day %}
+                                        bg-green-500 text-white
+                                    {% else %}
+                                        hover:bg-green-50
+                                    {% endif %}"
+                                :class="selectedDay === {{ day }} ? 'ring-2 ring-green-400 bg-green-50' : ''">
+
+                                <!-- 날짜 숫자 -->
+                                <span class="block text-sm font-semibold mb-1
+                                    {% if today.year == year and today.month == month and today.day == day %}text-white
+                                    {% elif forloop.parentloop.parentloop.counter == 6 %}text-blue-600
+                                    {% elif forloop.parentloop.parentloop.counter == 7 %}text-red-600
+                                    {% else %}text-gray-700{% endif %}">
+                                    {{ day }}
+                                </span>
+
+                                <!-- 일정 점/태그 -->
+                                {% with day_ev=events_by_day %}
+                                {% for k, v in day_ev.items %}
+                                {% if k == day %}
+                                    {% for ev in v %}
+                                    <div class="text-xs truncate rounded px-1 mb-0.5
+                                        {% if today.year == year and today.month == month and today.day == day %}bg-white/30 text-white
+                                        {% else %}bg-green-100 text-green-800{% endif %}">
+                                        {{ ev.title }}
+                                    </div>
+                                    {% endfor %}
+                                {% endif %}
+                                {% endfor %}
+                                {% endwith %}
+
+                                <!-- 관리자: + 버튼 -->
+                                {% if request.user.is_staff %}
+                                <a href="{% url 'events:create' %}?date={{ year }}-{{ month|stringformat:'02d' }}-{{ day|stringformat:'02d' }}"
+                                   @click.stop
+                                   class="absolute top-1 right-1 w-5 h-5 rounded-full bg-green-600 text-white text-xs
+                                          flex items-center justify-center opacity-0 group-hover:opacity-100 transition hover:bg-green-700 z-10">
+                                    <i class="fa-solid fa-plus text-xs"></i>
+                                </a>
+                                {% endif %}
+                            </div>
+                            {% endwith %}
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 선택된 날짜 이벤트 패널 -->
+    <div id="event-panel" x-show="selectedDay !== null" x-cloak
+         class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-4">
+        <template x-if="selectedDay !== null">
+            <div>
+                <h3 class="text-lg font-bold text-gray-800 mb-4">
+                    <i class="fa-solid fa-calendar-check text-green-500 mr-2"></i>
+                    <span x-text="`${{{ year }}}년 {{ month }}월 ${selectedDay}일 일정`"></span>
+                </h3>
+                <!-- Alpine.js로 동적 렌더링 — 서버에서 전달된 데이터 사용 -->
+                <div id="day-events-container">
+                    {% for day, day_events in events_by_day.items %}
+                    <div x-show="selectedDay === {{ day }}">
+                        {% if day_events %}
+                            <div class="space-y-3">
+                                {% for event in day_events %}
+                                <div class="flex items-start gap-4 p-4 bg-green-50 rounded-xl border border-green-100 hover:shadow-sm transition">
+                                    <div class="w-1 self-stretch bg-green-400 rounded-full flex-shrink-0"></div>
+                                    <div class="flex-1 min-w-0">
+                                        <a href="{% url 'events:detail' event.pk %}"
+                                           class="font-semibold text-gray-900 hover:text-green-700 transition">
+                                            {{ event.title }}
+                                        </a>
+                                        <div class="flex flex-wrap gap-3 mt-1 text-sm text-gray-500">
+                                            <span><i class="fa-solid fa-calendar mr-1"></i>{{ event.start_date }}
+                                                {% if event.end_date %} ~ {{ event.end_date }}{% endif %}
+                                            </span>
+                                            {% if event.location %}
+                                            <span><i class="fa-solid fa-location-dot mr-1"></i>{{ event.location }}</span>
+                                            {% endif %}
+                                        </div>
+                                        {% if event.description %}
+                                        <p class="text-sm text-gray-600 mt-1 line-clamp-2">{{ event.description }}</p>
+                                        {% endif %}
+                                    </div>
+                                    {% if request.user.is_staff %}
+                                    <div class="flex gap-2 flex-shrink-0">
+                                        <a href="{% url 'events:edit' event.pk %}"
+                                           class="text-xs px-2 py-1 bg-white border border-gray-200 rounded text-gray-600 hover:bg-gray-50 transition">
+                                            수정
+                                        </a>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-gray-400 text-sm">이 날짜에 일정이 없습니다.</p>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                    <!-- 일정 없는 날 선택 시 -->
+                    <div x-show="!{% for day in events_by_day.keys %}selectedDay === {{ day }} || {% endfor %}false">
+                        <p class="text-gray-400 text-sm">이 날짜에 일정이 없습니다.
+                            {% if request.user.is_staff %}
+                            <a :href="`{% url 'events:create' %}?date={{ year }}-{{ month|stringformat:'02d' }}-` + String(selectedDay).padStart(2,'0')"
+                               class="text-green-600 hover:underline ml-1">일정 추가하기</a>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <!-- 이달의 전체 일정 목록 -->
+    {% if events_by_day %}
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <h3 class="text-base font-bold text-gray-800 mb-4">
+            <i class="fa-solid fa-list text-green-500 mr-2"></i>{{ month_name }} 전체 일정
+        </h3>
+        <div class="space-y-2">
+            {% for day, day_events in events_by_day.items %}
+            {% for event in day_events %}
+            <a href="{% url 'events:detail' event.pk %}"
+               class="flex items-center gap-3 p-3 rounded-xl hover:bg-green-50 transition group">
+                <div class="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0 text-green-700 font-bold text-sm group-hover:bg-green-200 transition">
+                    {{ event.start_date.day }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="font-medium text-gray-900 truncate">{{ event.title }}</p>
+                    <p class="text-xs text-gray-500">
+                        {{ event.start_date }}{% if event.end_date %} ~ {{ event.end_date }}{% endif %}
+                        {% if event.location %} · {{ event.location }}{% endif %}
+                    </p>
+                </div>
+                <i class="fa-solid fa-chevron-right text-gray-300 group-hover:text-green-500 transition"></i>
+            </a>
+            {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center">
+        <i class="fa-solid fa-calendar-xmark text-4xl text-gray-200 mb-3"></i>
+        <p class="text-gray-400">{{ month_name }}에 등록된 일정이 없습니다.</p>
+        {% if request.user.is_staff %}
+        <a href="{% url 'events:create' %}" class="mt-4 inline-block text-green-600 hover:underline text-sm">
+            첫 일정 추가하기
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

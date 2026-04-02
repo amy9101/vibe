@@ -21,4 +21,5 @@ urlpatterns = [
     path('board/',    include('board.urls')),
     path('schedule/', include('schedule.urls')),
     path('vote/',     include('vote.urls')),
+    path('events/',   include('events.urls')),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     'board',
     'schedule',
     'vote',
+    'events',
 ]
 
 MIDDLEWARE = [
